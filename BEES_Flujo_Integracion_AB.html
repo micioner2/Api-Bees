@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BEES Integration Flow — Álvarez Bohl</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --amber-mid: #EF9F27;
+    --teal: #0F6E56;
+    --teal-light: #E1F5EE;
+    --teal-mid: #1D9E75;
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+    --purple-mid: #7F77DD;
+    --coral: #993C1D;
+    --coral-light: #FAECE7;
+    --gray: #444441;
+    --gray-light: #F1EFE8;
+    --bg: #0D0D0B;
+    --bg2: #141412;
+    --bg3: #1A1A17;
+    --border: rgba(255,255,255,0.08);
+    --text: #E8E6DF;
+    --text2: #9C9A92;
+    --text3: #5F5E5A;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding: 32px 48px 28px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .header-left { flex: 1; }
+
+  .header-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber-mid);
+    margin-bottom: 10px;
+  }
+
+  .header h1 {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--text);
+  }
+
+  .header h1 span { color: var(--amber-mid); }
+
+  .header-sub {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--text2);
+    font-weight: 300;
+  }
+
+  .header-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid;
+  }
+
+  .badge.amber { border-color: var(--amber); color: var(--amber-mid); background: rgba(186,117,23,0.1); }
+  .badge.teal  { border-color: var(--teal); color: var(--teal-mid); background: rgba(15,110,86,0.1); }
+  .badge.purple{ border-color: var(--purple); color: var(--purple-mid); background: rgba(83,74,183,0.1); }
+
+  /* NAV TABS */
+  .nav {
+    display: flex;
+    gap: 2px;
+    padding: 16px 48px 0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .nav-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 8px 16px;
+    border: none;
+    background: none;
+    color: var(--text3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all .15s;
+    letter-spacing: 0.05em;
+  }
+
+  .nav-btn:hover { color: var(--text2); }
+  .nav-btn.active { color: var(--amber-mid); border-bottom-color: var(--amber-mid); }
+
+  /* MAIN */
+  .main { padding: 40px 48px; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 24px;
+  }
+
+  /* ══ DIAGRAMA SVG ══ */
+  .diagram-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    overflow-x: auto;
+    margin-bottom: 32px;
+  }
+
+  svg text { font-family: var(--mono); }
+
+  /* ══ FLUJO PASO A PASO ══ */
+  .steps-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  @media (max-width: 900px) { .steps-grid { grid-template-columns: 1fr; } }
+
+  .step-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+
+  .step-card:hover { border-color: rgba(255,255,255,0.15); }
+
+  .step-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .step-card.amber::before { background: var(--amber-mid); }
+  .step-card.teal::before  { background: var(--teal-mid); }
+  .step-card.purple::before{ background: var(--purple-mid); }
+  .step-card.coral::before { background: #D85A30; }
+  .step-card.gray::before  { background: #888780; }
+
+  .step-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+
+  .step-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+
+  .step-actor {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    display: inline-block;
+    margin-bottom: 10px;
+  }
+
+  .step-actor.amber { background: rgba(186,117,23,0.15); color: var(--amber-mid); }
+  .step-actor.teal  { background: rgba(15,110,86,0.15);  color: var(--teal-mid); }
+  .step-actor.purple{ background: rgba(83,74,183,0.15);  color: var(--purple-mid); }
+  .step-actor.coral { background: rgba(153,60,29,0.15);  color: #F0997B; }
+  .step-actor.gray  { background: rgba(68,68,65,0.3);    color: #B4B2A9; }
+
+  .step-body {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.6;
+    margin-bottom: 10px;
+  }
+
+  .step-bees {
+    background: rgba(186,117,23,0.08);
+    border-left: 2px solid var(--amber);
+    padding: 8px 12px;
+    border-radius: 0 6px 6px 0;
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  .step-bees strong {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--amber-mid);
+    display: block;
+    margin-bottom: 3px;
+    letter-spacing: 0.05em;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 10px;
+  }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.05);
+    color: var(--text3);
+    border: 1px solid var(--border);
+  }
+
+  /* ══ TABLA DE APIS ══ */
+  .api-table-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .api-table-header {
+    display: grid;
+    grid-template-columns: 180px 120px 1fr 160px;
+    padding: 10px 20px;
+    background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .api-row {
+    display: grid;
+    grid-template-columns: 180px 120px 1fr 160px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+    gap: 12px;
+    transition: background .15s;
+  }
+
+  .api-row:last-child { border-bottom: none; }
+  .api-row:hover { background: rgba(255,255,255,0.02); }
+
+  .api-endpoint {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  .api-method {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    display: inline-block;
+    width: fit-content;
+  }
+
+  .api-method.get    { background: rgba(15,110,86,0.2); color: var(--teal-mid); }
+  .api-method.post   { background: rgba(83,74,183,0.2); color: var(--purple-mid); }
+  .api-method.put    { background: rgba(186,117,23,0.2); color: var(--amber-mid); }
+  .api-method.patch  { background: rgba(153,60,29,0.2); color: #F0997B; }
+
+  .api-desc { font-size: 12px; color: var(--text2); }
+  .api-trigger { font-size: 11px; color: var(--text3); font-style: italic; }
+
+  /* ══ ESTADOS ══ */
+  .states-flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 32px;
+  }
+
+  .state-box {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    flex-shrink: 0;
+    min-width: 140px;
+  }
+
+  .state-name {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .state-name.pending  { color: #888780; }
+  .state-name.placed   { color: var(--teal-mid); }
+  .state-name.delivery { color: var(--amber-mid); }
+  .state-name.delivered{ color: #639922; }
+  .state-name.cancelled{ color: #E24B4A; }
+
+  .state-who { font-size: 10px; color: var(--text3); }
+
+  .state-arrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    padding: 0 10px;
+    flex-shrink: 0;
+  }
+
+  /* ══ FOOTER ══ */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 20px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-tag">// integration documentation</div>
+    <h1>Flujo de integración <span>BEES</span></h1>
+    <div class="header-sub">Álvarez Bohl Perú — P&G Partner · Ambiente: UAT · País: PE</div>
+  </div>
+  <div class="header-meta">
+    <span class="badge amber">BEES UAT</span>
+    <span class="badge teal">SAP B1 HANA</span>
+    <span class="badge purple">Node.js Adapter</span>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showSection('overview')">01 · Visión general</button>
+  <button class="nav-btn" onclick="showSection('data')">02 · Carga de datos</button>
+  <button class="nav-btn" onclick="showSection('orders')">03 · Flujo de pedidos</button>
+  <button class="nav-btn" onclick="showSection('apis')">04 · APIs utilizadas</button>
+  <button class="nav-btn" onclick="showSection('states')">05 · Estados del pedido</button>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- ══ SECCIÓN 1: VISIÓN GENERAL ══ -->
+  <section class="section active" id="sec-overview">
+    <div class="section-title">// 01 · arquitectura general</div>
+
+    <div class="diagram-wrap">
+      <svg width="100%" viewBox="0 0 920 320" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+
+        <!-- BEES Domain -->
+        <rect x="20" y="20" width="220" height="280" rx="10" fill="none" stroke="#BA7517" stroke-width="0.5" stroke-dasharray="4 3" opacity="0.4"/>
+        <text x="36" y="42" fill="#BA7517" font-size="9" letter-spacing="0.1em" opacity="0.7">BEES DOMAIN</text>
+
+        <rect x="40" y="55" width="180" height="50" rx="6" fill="rgba(186,117,23,0.12)" stroke="#BA7517" stroke-width="0.5"/>
+        <text x="130" y="76" fill="#EF9F27" font-size="11" font-weight="600" text-anchor="middle">BEES Platform</text>
+        <text x="130" y="92" fill="#9C9A92" font-size="9" text-anchor="middle">Microservicios AB InBev</text>
+
+        <rect x="40" y="120" width="180" height="50" rx="6" fill="rgba(186,117,23,0.08)" stroke="#BA7517" stroke-width="0.5" opacity="0.7"/>
+        <text x="130" y="141" fill="#EF9F27" font-size="11" font-weight="600" text-anchor="middle">BEES Sync</text>
+        <text x="130" y="157" fill="#9C9A92" font-size="9" text-anchor="middle">data-ingestion-relay</text>
+
+        <rect x="40" y="185" width="180" height="50" rx="6" fill="rgba(186,117,23,0.08)" stroke="#BA7517" stroke-width="0.5" opacity="0.7"/>
+        <text x="130" y="206" fill="#EF9F27" font-size="11" font-weight="600" text-anchor="middle">Order Service</text>
+        <text x="130" y="222" fill="#9C9A92" font-size="9" text-anchor="middle">GET / PATCH orders</text>
+
+        <rect x="40" y="250" width="180" height="40" rx="6" fill="rgba(186,117,23,0.06)" stroke="#BA7517" stroke-width="0.5" opacity="0.5"/>
+        <text x="130" y="270" fill="#EF9F27" font-size="10" font-weight="500" text-anchor="middle">BEES Apps</text>
+        <text x="130" y="283" fill="#9C9A92" font-size="9" text-anchor="middle">App minorista</text>
+
+        <!-- ADAPTER Domain -->
+        <rect x="290" y="20" width="240" height="280" rx="10" fill="none" stroke="#7F77DD" stroke-width="0.5" stroke-dasharray="4 3" opacity="0.4"/>
+        <text x="306" y="42" fill="#7F77DD" font-size="9" letter-spacing="0.1em" opacity="0.7">ADAPTER (TU CÓDIGO)</text>
+
+        <rect x="310" y="55" width="200" height="50" rx="6" fill="rgba(83,74,183,0.12)" stroke="#7F77DD" stroke-width="0.5"/>
+        <text x="410" y="76" fill="#AFA9EC" font-size="11" font-weight="600" text-anchor="middle">Auth Module</text>
+        <text x="410" y="92" fill="#9C9A92" font-size="9" text-anchor="middle">OAuth2 · Token cache</text>
+
+        <rect x="310" y="120" width="200" height="50" rx="6" fill="rgba(83,74,183,0.08)" stroke="#7F77DD" stroke-width="0.5" opacity="0.8"/>
+        <text x="410" y="141" fill="#AFA9EC" font-size="11" font-weight="600" text-anchor="middle">Sync Modules</text>
+        <text x="410" y="157" fill="#9C9A92" font-size="9" text-anchor="middle">Items / Accounts / Prices / Inventory</text>
+
+        <rect x="310" y="185" width="200" height="50" rx="6" fill="rgba(83,74,183,0.08)" stroke="#7F77DD" stroke-width="0.5" opacity="0.8"/>
+        <text x="410" y="206" fill="#AFA9EC" font-size="11" font-weight="600" text-anchor="middle">Order Module</text>
+        <text x="410" y="222" fill="#9C9A92" font-size="9" text-anchor="middle">Polling · Creator · Patcher</text>
+
+        <rect x="310" y="250" width="200" height="40" rx="6" fill="rgba(83,74,183,0.06)" stroke="#7F77DD" stroke-width="0.5" opacity="0.6"/>
+        <text x="410" y="270" fill="#AFA9EC" font-size="10" font-weight="500" text-anchor="middle">Invoice Module</text>
+        <text x="410" y="283" fill="#9C9A92" font-size="9" text-anchor="middle">POST /invoices</text>
+
+        <!-- SAP Domain -->
+        <rect x="590" y="20" width="220" height="280" rx="10" fill="none" stroke="#1D9E75" stroke-width="0.5" stroke-dasharray="4 3" opacity="0.4"/>
+        <text x="606" y="42" fill="#1D9E75" font-size="9" letter-spacing="0.1em" opacity="0.7">SAP B1 / HANA</text>
+
+        <rect x="610" y="55" width="180" height="50" rx="6" fill="rgba(15,110,86,0.12)" stroke="#0F6E56" stroke-width="0.5"/>
+        <text x="700" y="76" fill="#5DCAA5" font-size="11" font-weight="600" text-anchor="middle">Service Layer</text>
+        <text x="700" y="92" fill="#9C9A92" font-size="9" text-anchor="middle">REST API SAP B1</text>
+
+        <rect x="610" y="120" width="180" height="50" rx="6" fill="rgba(15,110,86,0.08)" stroke="#0F6E56" stroke-width="0.5" opacity="0.8"/>
+        <text x="700" y="141" fill="#5DCAA5" font-size="11" font-weight="600" text-anchor="middle">XSJS / HANA</text>
+        <text x="700" y="157" fill="#9C9A92" font-size="9" text-anchor="middle">OITM / OITW / ITM1 / OCRD</text>
+
+        <rect x="610" y="185" width="180" height="50" rx="6" fill="rgba(15,110,86,0.08)" stroke="#0F6E56" stroke-width="0.5" opacity="0.8"/>
+        <text x="700" y="206" fill="#5DCAA5" font-size="11" font-weight="600" text-anchor="middle">Sales Orders</text>
+        <text x="700" y="222" fill="#9C9A92" font-size="9" text-anchor="middle">ORDR · WMS · Despacho</text>
+
+        <rect x="610" y="250" width="180" height="40" rx="6" fill="rgba(15,110,86,0.06)" stroke="#0F6E56" stroke-width="0.5" opacity="0.6"/>
+        <text x="700" y="270" fill="#5DCAA5" font-size="10" font-weight="500" text-anchor="middle">Facturación</text>
+        <text x="700" y="283" fill="#9C9A92" font-size="9" text-anchor="middle">OINV · SUNAT / FAE</text>
+
+        <!-- ARROWS BEES → ADAPTER -->
+        <line x1="220" y1="80" x2="308" y2="80" stroke="#7F77DD" stroke-width="1" stroke-dasharray="3 2" marker-end="url(#arr)" opacity="0.5"/>
+        <line x1="308" y1="145" x2="220" y2="145" stroke="#BA7517" stroke-width="1" marker-end="url(#arr)" opacity="0.6"/>
+        <line x1="308" y1="210" x2="220" y2="210" stroke="#BA7517" stroke-width="1.5" marker-end="url(#arr)" opacity="0.8"/>
+        <line x1="220" y1="268" x2="308" y2="268" stroke="#7F77DD" stroke-width="1" stroke-dasharray="3 2" marker-end="url(#arr)" opacity="0.4"/>
+
+        <!-- ARROWS ADAPTER → SAP -->
+        <line x1="510" y1="80" x2="608" y2="80" stroke="#1D9E75" stroke-width="1" stroke-dasharray="3 2" marker-end="url(#arr)" opacity="0.5"/>
+        <line x1="510" y1="145" x2="608" y2="145" stroke="#1D9E75" stroke-width="1" marker-end="url(#arr)" opacity="0.6"/>
+        <line x1="608" y1="210" x2="510" y2="210" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#arr)" opacity="0.8"/>
+        <line x1="510" y1="268" x2="608" y2="268" stroke="#1D9E75" stroke-width="1" marker-end="url(#arr)" opacity="0.5"/>
+
+        <!-- Labels on arrows -->
+        <text x="258" y="74" fill="#7F77DD" font-size="8" text-anchor="middle" opacity="0.6">OAuth2</text>
+        <text x="264" y="139" fill="#BA7517" font-size="8" text-anchor="middle" opacity="0.7">SEND entities</text>
+        <text x="264" y="204" fill="#BA7517" font-size="8" text-anchor="middle" opacity="0.9">GET / PATCH orders</text>
+        <text x="258" y="262" fill="#7F77DD" font-size="8" text-anchor="middle" opacity="0.5">POST invoices</text>
+
+        <text x="560" y="74" fill="#1D9E75" font-size="8" text-anchor="middle" opacity="0.5">cache</text>
+        <text x="558" y="139" fill="#1D9E75" font-size="8" text-anchor="middle" opacity="0.6">read data</text>
+        <text x="558" y="204" fill="#1D9E75" font-size="8" text-anchor="middle" opacity="0.8">create SO</text>
+        <text x="558" y="262" fill="#1D9E75" font-size="8" text-anchor="middle" opacity="0.5">read OINV</text>
+
+        <!-- Minorista external -->
+        <rect x="830" y="235" width="75" height="40" rx="6" fill="rgba(186,117,23,0.08)" stroke="#BA7517" stroke-width="0.5" opacity="0.6"/>
+        <text x="867" y="254" fill="#EF9F27" font-size="9" font-weight="600" text-anchor="middle">Minorista</text>
+        <text x="867" y="268" fill="#9C9A92" font-size="8" text-anchor="middle">App BEES</text>
+        <line x1="830" y1="255" x2="790" y2="270" stroke="#BA7517" stroke-width="0.5" stroke-dasharray="3 2" marker-end="url(#arr)" opacity="0.4"/>
+      </svg>
+    </div>
+
+    <!-- LEYENDA -->
+    <div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:32px">
+      <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)">
+        <div style="width:20px;height:2px;background:#BA7517"></div> Flujo hacia BEES (SEND)
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)">
+        <div style="width:20px;height:2px;background:#1D9E75"></div> Flujo hacia SAP (READ/CREATE)
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)">
+        <div style="width:20px;height:2px;background:#7F77DD;border-top:1px dashed #7F77DD"></div> Flujo de autenticación
+      </div>
+    </div>
+
+    <!-- RESUMEN -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+      <div class="step-card amber" style="grid-column:1">
+        <div class="step-actor amber">BEES Platform</div>
+        <div class="step-title">Ecosistema AB InBev</div>
+        <div class="step-body">BEES es la app donde los minoristas hacen pedidos. Álvarez Bohl es el partner distribuidor. Tú no programas nada dentro de BEES — solo consumes y envías datos a través de sus APIs.</div>
+      </div>
+      <div class="step-card purple" style="grid-column:2">
+        <div class="step-actor purple">Adapter Node.js</div>
+        <div class="step-title">Tu responsabilidad</div>
+        <div class="step-body">El adapter es el middleware que vive en el medio. Lee datos de SAP, los transforma al formato BEES, los envía. Recoge pedidos de BEES y los crea en SAP. Es el único código nuevo que construyes.</div>
+      </div>
+      <div class="step-card teal" style="grid-column:3">
+        <div class="step-actor teal">SAP B1 / HANA</div>
+        <div class="step-title">ERP Álvarez Bohl</div>
+        <div class="step-body">SAP ya existe y no cambia. El adapter lo consulta igual que lo hace el sistema web actual: Service Layer para operaciones, XSJS/HANA para consultas complejas de stock y precios.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SECCIÓN 2: CARGA DE DATOS ══ -->
+  <section class="section" id="sec-data">
+    <div class="section-title">// 02 · carga de datos maestros — fase 1</div>
+
+    <div class="diagram-wrap">
+      <svg width="100%" viewBox="0 0 920 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+
+        <!-- 6 entidades en cadena -->
+        <!-- SAP -->
+        <rect x="20" y="70" width="110" height="60" rx="6" fill="rgba(15,110,86,0.12)" stroke="#0F6E56" stroke-width="0.5"/>
+        <text x="75" y="94" fill="#5DCAA5" font-size="10" font-weight="600" text-anchor="middle">SAP B1</text>
+        <text x="75" y="108" fill="#9C9A92" font-size="8" text-anchor="middle">OCRD / OITM</text>
+        <text x="75" y="120" fill="#9C9A92" font-size="8" text-anchor="middle">OITW / ITM1</text>
+
+        <line x1="130" y1="100" x2="158" y2="100" stroke="#7F77DD" stroke-width="1" marker-end="url(#arr2)" opacity="0.6"/>
+
+        <!-- Adapter -->
+        <rect x="160" y="70" width="110" height="60" rx="6" fill="rgba(83,74,183,0.12)" stroke="#7F77DD" stroke-width="0.5"/>
+        <text x="215" y="91" fill="#AFA9EC" font-size="10" font-weight="600" text-anchor="middle">Adapter</text>
+        <text x="215" y="105" fill="#9C9A92" font-size="8" text-anchor="middle">ETL + Mapper</text>
+        <text x="215" y="118" fill="#9C9A92" font-size="8" text-anchor="middle">SAP → BEES format</text>
+
+        <line x1="270" y1="100" x2="298" y2="100" stroke="#BA7517" stroke-width="1.5" marker-end="url(#arr2)" opacity="0.8"/>
+        <text x="284" y="93" fill="#BA7517" font-size="7" text-anchor="middle" opacity="0.7">PUT/POST</text>
+
+        <!-- Accounts -->
+        <rect x="300" y="20" width="90" height="40" rx="5" fill="rgba(186,117,23,0.1)" stroke="#BA7517" stroke-width="0.5"/>
+        <text x="345" y="37" fill="#EF9F27" font-size="9" font-weight="600" text-anchor="middle">Accounts</text>
+        <text x="345" y="50" fill="#9C9A92" font-size="7" text-anchor="middle">POST /v2</text>
+
+        <!-- Items -->
+        <rect x="300" y="70" width="90" height="40" rx="5" fill="rgba(186,117,23,0.1)" stroke="#BA7517" stroke-width="0.5"/>
+        <text x="345" y="87" fill="#EF9F27" font-size="9" font-weight="600" text-anchor="middle">Items</text>
+        <text x="345" y="100" fill="#9C9A92" font-size="7" text-anchor="middle">PUT /v2</text>
+
+        <!-- Inventory -->
+        <rect x="300" y="120" width="90" height="40" rx="5" fill="rgba(186,117,23,0.1)" stroke="#BA7517" stroke-width="0.5"/>
+        <text x="345" y="137" fill="#EF9F27" font-size="9" font-weight="600" text-anchor="middle">Inventory</text>
+        <text x="345" y="150" fill="#9C9A92" font-size="7" text-anchor="middle">POST /v3</text>
+
+        <line x1="390" y1="40" x2="418" y2="80" stroke="#BA7517" stroke-width="0.5" marker-end="url(#arr2)" opacity="0.5"/>
+        <line x1="390" y1="90" x2="418" y2="90" stroke="#BA7517" stroke-width="0.5" marker-end="url(#arr2)" opacity="0.5"/>
+        <line x1="390" y1="140" x2="418" y2="100" stroke="#BA7517" stroke-width="0.5" marker-end="url(#arr2)" opacity="0.5"/>
+
+        <!-- Prices -->
+        <rect x="420" y="20" width="90" height="40" rx="5" fill="rgba(186,117,23,0.1)" stroke="#BA7517" stroke-width="0.5"/>
+        <text x="465" y="37" fill="#EF9F27" font-size="9" font-weight="600" text-anchor="middle">Prices</text>
+        <text x="465" y="50" fill="#9C9A92" font-size="7" text-anchor="middle">PUT /v3</text>
+
+        <!-- Delivery Windows -->
+        <rect x="420" y="70" width="90" height="40" rx="5" fill="rgba(186,117,23,0.1)" stroke="#BA7517" stroke-width="0.5"/>
+        <text x="465" y="87" fill="#EF9F27" font-size="9" font-weight="600" text-anchor="middle">Delivery Win.</text>
+        <text x="465" y="100" fill="#9C9A92" font-size="7" text-anchor="middle">POST /v1</text>
+
+        <!-- Assortment -->
+        <rect x="420" y="120" width="90" height="40" rx="5" fill="rgba(186,117,23,0.1)" stroke="#BA7517" stroke-width="0.5"/>
+        <text x="465" y="137" fill="#EF9F27" font-size="9" font-weight="600" text-anchor="middle">Assortment</text>
+        <text x="465" y="150" fill="#9C9A92" font-size="7" text-anchor="middle">POST /v4</text>
+
+        <line x1="510" y1="40" x2="558" y2="80" stroke="#BA7517" stroke-width="0.5" marker-end="url(#arr2)" opacity="0.5"/>
+        <line x1="510" y1="90" x2="558" y2="90" stroke="#BA7517" stroke-width="0.5" marker-end="url(#arr2)" opacity="0.5"/>
+        <line x1="510" y1="140" x2="558" y2="100" stroke="#BA7517" stroke-width="0.5" marker-end="url(#arr2)" opacity="0.5"/>
+
+        <!-- BEES Platform -->
+        <rect x="560" y="60" width="120" height="80" rx="6" fill="rgba(186,117,23,0.15)" stroke="#BA7517" stroke-width="0.5"/>
+        <text x="620" y="88" fill="#EF9F27" font-size="11" font-weight="600" text-anchor="middle">BEES Sync</text>
+        <text x="620" y="103" fill="#9C9A92" font-size="8" text-anchor="middle">data-ingestion</text>
+        <text x="620" y="116" fill="#9C9A92" font-size="8" text-anchor="middle">relay service</text>
+        <text x="620" y="129" fill="#5DCAA5" font-size="8" text-anchor="middle" font-weight="500">202 Accepted</text>
+
+        <line x1="680" y1="100" x2="718" y2="100" stroke="#BA7517" stroke-width="1.5" marker-end="url(#arr2)" opacity="0.7"/>
+
+        <!-- BEES Minorista -->
+        <rect x="720" y="60" width="120" height="80" rx="6" fill="rgba(186,117,23,0.08)" stroke="#BA7517" stroke-width="0.5" opacity="0.8"/>
+        <text x="780" y="88" fill="#EF9F27" font-size="11" font-weight="600" text-anchor="middle">App BEES</text>
+        <text x="780" y="103" fill="#9C9A92" font-size="8" text-anchor="middle">Catálogo visible</text>
+        <text x="780" y="116" fill="#9C9A92" font-size="8" text-anchor="middle">Precios correctos</text>
+        <text x="780" y="129" fill="#9C9A92" font-size="8" text-anchor="middle">Stock disponible</text>
+
+        <!-- Scheduler note -->
+        <rect x="160" y="148" width="110" height="32" rx="4" fill="rgba(83,74,183,0.06)" stroke="#534AB7" stroke-width="0.5" opacity="0.7"/>
+        <text x="215" y="161" fill="#7F77DD" font-size="8" text-anchor="middle">Scheduler automático:</text>
+        <text x="215" y="173" fill="#9C9A92" font-size="7" text-anchor="middle">stock 15min · precios 1h · items 1d</text>
+      </svg>
+    </div>
+
+    <div class="steps-grid">
+      <div class="step-card teal">
+        <div class="step-num">PASO 1</div>
+        <div class="step-actor teal">SAP B1 — origen</div>
+        <div class="step-title">Lectura desde SAP HANA</div>
+        <div class="step-body">El adapter consulta SAP usando Service Layer o XSJS directo a HANA. Lee clientes (OCRD), productos (OITM), stock (OITW), precios (ITM1) y rutas de reparto.</div>
+        <div class="tags">
+          <span class="tag">OCRD.CardCode</span>
+          <span class="tag">OITM.ItemCode</span>
+          <span class="tag">OITW.OnHand</span>
+          <span class="tag">ITM1.Price</span>
+        </div>
+      </div>
+      <div class="step-card purple">
+        <div class="step-num">PASO 2</div>
+        <div class="step-actor purple">Adapter — transformación</div>
+        <div class="step-title">Mapeo de campos SAP → BEES</div>
+        <div class="step-body">El mapper convierte el formato SAP al JSON que espera BEES. CardCode se convierte en vendorAccountId, ItemCode en vendorItemId, OnHand en quantity, etc.</div>
+        <div class="tags">
+          <span class="tag">accountMapper.js</span>
+          <span class="tag">itemMapper.js</span>
+          <span class="tag">pricesMapper.js</span>
+        </div>
+      </div>
+      <div class="step-card amber">
+        <div class="step-num">PASO 3</div>
+        <div class="step-actor amber">BEES — recepción</div>
+        <div class="step-title">Envío a BEES Sync API</div>
+        <div class="step-body">El adapter envía los datos en el orden correcto: primero Accounts y Delivery Windows, luego Items, luego Inventory y Prices, finalmente Assortment. El orden importa por las dependencias.</div>
+        <div class="step-bees">
+          <strong>ORDEN OBLIGATORIO</strong>
+          Accounts → Delivery Windows → Items → Inventory → Prices → Assortment
+        </div>
+      </div>
+      <div class="step-card gray">
+        <div class="step-num">AUTOMÁTICO</div>
+        <div class="step-actor gray">Scheduler — Node.js</div>
+        <div class="step-title">Sincronización periódica</div>
+        <div class="step-body">Un job scheduler corre automáticamente para mantener los datos actualizados en BEES. Cada entidad tiene su propia frecuencia según qué tan seguido cambia.</div>
+        <div class="tags">
+          <span class="tag">Stock: cada 15 min</span>
+          <span class="tag">Precios: cada hora</span>
+          <span class="tag">Productos: diario</span>
+          <span class="tag">Clientes: diario</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SECCIÓN 3: FLUJO DE PEDIDOS ══ -->
+  <section class="section" id="sec-orders">
+    <div class="section-title">// 03 · ciclo de vida del pedido — fase 2</div>
+
+    <div class="diagram-wrap">
+      <svg width="100%" viewBox="0 0 920 260" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+
+        <!-- Timeline base -->
+        <line x1="40" y1="130" x2="880" y2="130" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+
+        <!-- 1. Minorista -->
+        <rect x="20" y="90" width="100" height="80" rx="6" fill="rgba(186,117,23,0.1)" stroke="#BA7517" stroke-width="0.5"/>
+        <text x="70" y="118" fill="#EF9F27" font-size="10" font-weight="600" text-anchor="middle">Minorista</text>
+        <text x="70" y="131" fill="#9C9A92" font-size="8" text-anchor="middle">Hace pedido</text>
+        <text x="70" y="144" fill="#9C9A92" font-size="8" text-anchor="middle">en app BEES</text>
+        <text x="70" y="163" fill="#888780" font-size="8" text-anchor="middle" font-style="italic">status: PENDING</text>
+
+        <line x1="120" y1="130" x2="148" y2="130" stroke="#BA7517" stroke-width="1.5" marker-end="url(#arr3)" opacity="0.7"/>
+        <text x="134" y="124" fill="#9C9A92" font-size="7" text-anchor="middle">pedido</text>
+
+        <!-- 2. BEES guarda -->
+        <rect x="150" y="90" width="100" height="80" rx="6" fill="rgba(186,117,23,0.08)" stroke="#BA7517" stroke-width="0.5" opacity="0.8"/>
+        <text x="200" y="118" fill="#EF9F27" font-size="10" font-weight="600" text-anchor="middle">BEES</text>
+        <text x="200" y="131" fill="#9C9A92" font-size="8" text-anchor="middle">Guarda pedido</text>
+        <text x="200" y="144" fill="#888780" font-size="8" text-anchor="middle" font-style="italic">PENDING</text>
+
+        <!-- Polling arrow (down) -->
+        <path d="M200 170 L200 190 L340 190 L340 170" fill="none" stroke="#7F77DD" stroke-width="1" stroke-dasharray="3 2" marker-end="url(#arr3)" opacity="0.5"/>
+        <text x="270" y="200" fill="#7F77DD" font-size="7" text-anchor="middle" opacity="0.6">GET polling cada 5 min</text>
+
+        <!-- 3. Adapter recoge -->
+        <rect x="280" y="90" width="120" height="80" rx="6" fill="rgba(83,74,183,0.12)" stroke="#7F77DD" stroke-width="0.5"/>
+        <text x="340" y="115" fill="#AFA9EC" font-size="10" font-weight="600" text-anchor="middle">Adapter</text>
+        <text x="340" y="128" fill="#9C9A92" font-size="8" text-anchor="middle">Lee pedido BEES</text>
+        <text x="340" y="141" fill="#9C9A92" font-size="8" text-anchor="middle">Transforma JSON</text>
+        <text x="340" y="160" fill="#7F77DD" font-size="7" text-anchor="middle">orderMapper.js</text>
+
+        <line x1="400" y1="130" x2="428" y2="130" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#arr3)" opacity="0.8"/>
+        <text x="414" y="124" fill="#9C9A92" font-size="7" text-anchor="middle">POST SO</text>
+
+        <!-- 4. SAP crea SO -->
+        <rect x="430" y="90" width="120" height="80" rx="6" fill="rgba(15,110,86,0.12)" stroke="#0F6E56" stroke-width="0.5"/>
+        <text x="490" y="115" fill="#5DCAA5" font-size="10" font-weight="600" text-anchor="middle">SAP B1</text>
+        <text x="490" y="128" fill="#9C9A92" font-size="8" text-anchor="middle">Crea Sales Order</text>
+        <text x="490" y="141" fill="#9C9A92" font-size="8" text-anchor="middle">Almacén · WMS</text>
+        <text x="490" y="160" fill="#5DCAA5" font-size="7" text-anchor="middle">ORDR creado</text>
+
+        <!-- PATCH PLACED -->
+        <path d="M490 90 L490 60 L340 60 L340 90" fill="none" stroke="#BA7517" stroke-width="1" marker-end="url(#arr3)" opacity="0.6"/>
+        <text x="415" y="52" fill="#BA7517" font-size="7" text-anchor="middle" opacity="0.7">PATCH status: PLACED</text>
+
+        <line x1="550" y1="130" x2="578" y2="130" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#arr3)" opacity="0.8"/>
+        <text x="564" y="124" fill="#9C9A92" font-size="7" text-anchor="middle">despacho</text>
+
+        <!-- 5. Despacho -->
+        <rect x="580" y="90" width="110" height="80" rx="6" fill="rgba(15,110,86,0.08)" stroke="#0F6E56" stroke-width="0.5" opacity="0.8"/>
+        <text x="635" y="115" fill="#5DCAA5" font-size="10" font-weight="600" text-anchor="middle">Almacén</text>
+        <text x="635" y="128" fill="#9C9A92" font-size="8" text-anchor="middle">Picking · Despacho</text>
+        <text x="635" y="141" fill="#9C9A92" font-size="8" text-anchor="middle">Ruta · Vehículo</text>
+        <text x="635" y="160" fill="#5DCAA5" font-size="7" text-anchor="middle">@AB_PRDC</text>
+
+        <line x1="690" y1="130" x2="718" y2="130" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#arr3)" opacity="0.8"/>
+        <text x="704" y="124" fill="#9C9A92" font-size="7" text-anchor="middle">entrega</text>
+
+        <!-- 6. Entrega -->
+        <rect x="720" y="90" width="100" height="80" rx="6" fill="rgba(99,153,34,0.1)" stroke="#639922" stroke-width="0.5"/>
+        <text x="770" y="115" fill="#97C459" font-size="10" font-weight="600" text-anchor="middle">Liquidador</text>
+        <text x="770" y="128" fill="#9C9A92" font-size="8" text-anchor="middle">Entrega · Cobra</text>
+        <text x="770" y="141" fill="#9C9A92" font-size="8" text-anchor="middle">App móvil AB</text>
+        <text x="770" y="160" fill="#97C459" font-size="7" text-anchor="middle">Cobro registrado</text>
+
+        <!-- PATCH DELIVERED + Invoice -->
+        <path d="M770 90 L770 40 L340 40 L340 60" fill="none" stroke="#BA7517" stroke-width="1.5" marker-end="url(#arr3)" opacity="0.8"/>
+        <text x="555" y="32" fill="#BA7517" font-size="7" text-anchor="middle">PATCH DELIVERED + POST Invoice</text>
+
+        <!-- Stock update arrow -->
+        <path d="M635 170 L635 220 L340 220 L340 170" fill="none" stroke="#1D9E75" stroke-width="0.8" stroke-dasharray="2 2" marker-end="url(#arr3)" opacity="0.4"/>
+        <text x="488" y="232" fill="#1D9E75" font-size="7" text-anchor="middle" opacity="0.5">POST /inventory (stock actualizado)</text>
+      </svg>
+    </div>
+
+    <div class="steps-grid">
+      <div class="step-card amber">
+        <div class="step-num">ORIGEN</div>
+        <div class="step-actor amber">Minorista → BEES</div>
+        <div class="step-title">El minorista hace el pedido</div>
+        <div class="step-body">Desde la app BEES en su celular, la bodega elige productos P&G, selecciona fecha de entrega (Delivery Windows) y confirma. El pedido queda en BEES con estado PENDING.</div>
+        <div class="step-bees">
+          <strong>ADAPTER EN ESTE PASO</strong>
+          Nada. El adapter espera. El minorista interactúa solo con BEES.
+        </div>
+      </div>
+      <div class="step-card purple">
+        <div class="step-num">DETECCIÓN</div>
+        <div class="step-actor purple">Adapter — polling</div>
+        <div class="step-title">El adapter detecta el pedido</div>
+        <div class="step-body">Cada 5 minutos el adapter hace GET a BEES preguntando por pedidos PENDING. Cuando encuentra uno, lo procesa: traduce el JSON de BEES al formato de SAP Service Layer.</div>
+        <div class="step-bees">
+          <strong>API BEES USADA</strong>
+          GET /order-service/v3/orders?orderStatus=PENDING
+        </div>
+      </div>
+      <div class="step-card teal">
+        <div class="step-num">PROCESAMIENTO</div>
+        <div class="step-actor teal">SAP B1</div>
+        <div class="step-title">Creación de Sales Order en SAP</div>
+        <div class="step-body">El adapter crea la Sales Order en SAP via Service Layer. SAP la procesa como cualquier otra orden: valida stock, asigna lotes, la manda al WMS. Luego el adapter hace PATCH a BEES → PLACED.</div>
+        <div class="step-bees">
+          <strong>API BEES USADA</strong>
+          PATCH /orders/v3 → status: PLACED + vendor.orderNumber: SAP-SO-XXXXX
+        </div>
+      </div>
+      <div class="step-card gray">
+        <div class="step-num">FLUJO INTERNO AB</div>
+        <div class="step-actor gray">Almacén · WMS · Reparto</div>
+        <div class="step-title">Proceso interno sin cambios</div>
+        <div class="step-body">Pre-consolidado, picking nocturno, carga al vehículo, ruta de despacho, liquidador cobra. Todo el proceso interno de Álvarez Bohl continúa exactamente igual. BEES no lo interrumpe.</div>
+        <div class="step-bees">
+          <strong>AL CONFIRMAR ENTREGA</strong>
+          PATCH DELIVERED + fecha real · POST /invoices con factura SAP/SUNAT
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SECCIÓN 4: APIs ══ -->
+  <section class="section" id="sec-apis">
+    <div class="section-title">// 04 · apis utilizadas</div>
+
+    <div class="api-table-wrap">
+      <div class="api-table-header">
+        <span>Entidad / Endpoint</span>
+        <span>Método</span>
+        <span>Descripción</span>
+        <span>Cuándo se ejecuta</span>
+      </div>
+
+      <!-- AUTH -->
+      <div style="padding:8px 20px;font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:0.08em;background:rgba(255,255,255,0.02)">── AUTENTICACIÓN</div>
+
+      <div class="api-row">
+        <div class="api-endpoint">/api/auth/token</div>
+        <div><span class="api-method post">POST</span></div>
+        <div class="api-desc">Obtiene el JWT token OAuth2. Dura 1 hora. Se cachea en memoria.</div>
+        <div class="api-trigger">Al iniciar y al expirar</div>
+      </div>
+
+      <!-- DATA INGESTION -->
+      <div style="padding:8px 20px;font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:0.08em;background:rgba(255,255,255,0.02)">── DATA INGESTION (SEND ENTITIES)</div>
+
+      <div class="api-row">
+        <div class="api-endpoint">/v2/accounts/v2</div>
+        <div><span class="api-method post">POST</span></div>
+        <div class="api-desc">Clientes de AB en BEES. CardCode → vendorAccountId. RUC → taxId.</div>
+        <div class="api-trigger">1 vez al día</div>
+      </div>
+      <div class="api-row">
+        <div class="api-endpoint">/v2/delivery-windows/v1</div>
+        <div><span class="api-method post">POST</span></div>
+        <div class="api-desc">Fechas disponibles de entrega por ruta. Un objeto por cada día disponible.</div>
+        <div class="api-trigger">1 vez por semana</div>
+      </div>
+      <div class="api-row">
+        <div class="api-endpoint">/v2/items/v2</div>
+        <div><span class="api-method put">PUT</span></div>
+        <div class="api-desc">Catálogo de productos P&G. ItemCode → vendorItemId. Variantes EA/CS/DS.</div>
+        <div class="api-trigger">1 vez al día</div>
+      </div>
+      <div class="api-row">
+        <div class="api-endpoint">/v2/inventory/v3</div>
+        <div><span class="api-method post">POST</span></div>
+        <div class="api-desc">Stock por almacén. OITW.OnHand → quantity. BEES no descuenta automáticamente.</div>
+        <div class="api-trigger">Cada 15 min + post-despacho</div>
+      </div>
+      <div class="api-row">
+        <div class="api-endpoint">/v2/prices/v3</div>
+        <div><span class="api-method put">PUT</span></div>
+        <div class="api-desc">Precios por lista. type: PRICE_LIST. ITM1.Price → basePrice. IGV en taxes[].</div>
+        <div class="api-trigger">Cada hora</div>
+      </div>
+      <div class="api-row">
+        <div class="api-endpoint">/v2/product-assortment-inclusion/v4</div>
+        <div><span class="api-method post">POST</span></div>
+        <div class="api-desc">Vincula productos con almacén. Sin esto el producto no aparece en la app.</div>
+        <div class="api-trigger">Al agregar productos nuevos</div>
+      </div>
+
+      <!-- ORDERS -->
+      <div style="padding:8px 20px;font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:0.08em;background:rgba(255,255,255,0.02)">── ORDERS (CICLO DE PEDIDOS)</div>
+
+      <div class="api-row">
+        <div class="api-endpoint">/order-service/v3/orders</div>
+        <div><span class="api-method get">GET</span></div>
+        <div class="api-desc">Polling de pedidos. ?orderStatus=PENDING. Lee los pedidos que hicieron los minoristas.</div>
+        <div class="api-trigger">Cada 5 minutos</div>
+      </div>
+      <div class="api-row">
+        <div class="api-endpoint">/v2/orders/v3</div>
+        <div><span class="api-method patch">PATCH</span></div>
+        <div class="api-desc">Actualiza estado del pedido. PLACED → IN_DELIVERY → DELIVERED. Con fechas reales.</div>
+        <div class="api-trigger">Al confirmar / despachar / entregar</div>
+      </div>
+      <div class="api-row">
+        <div class="api-endpoint">/v2/invoices/v3</div>
+        <div><span class="api-method post">POST</span></div>
+        <div class="api-desc">Envía factura emitida en SAP/SUNAT a BEES. El minorista la ve en la app.</div>
+        <div class="api-trigger">Después de confirmar entrega</div>
+      </div>
+    </div>
+
+    <!-- NOTA BASE URL -->
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px 20px;margin-bottom:16px">
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:8px;letter-spacing:0.08em">BASE URL (UAT)</div>
+      <code style="font-family:var(--mono);font-size:12px;color:var(--teal-mid)">https://services-uat.bees-platform.dev/api/v1/data-ingestion-relay-service</code>
+      <div style="margin-top:8px;font-size:11px;color:var(--text3)">Todos los endpoints de Data Ingestion se montan sobre esta URL base.</div>
+    </div>
+
+    <!-- HEADERS COMUNES -->
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px 20px">
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:10px;letter-spacing:0.08em">HEADERS REQUERIDOS EN CADA LLAMADA</div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+        <div><code style="font-family:var(--mono);font-size:11px;color:var(--amber-mid)">Authorization:</code> <code style="font-family:var(--mono);font-size:11px;color:var(--text2)">Bearer {{BEES_TOKEN}}</code></div>
+        <div><code style="font-family:var(--mono);font-size:11px;color:var(--amber-mid)">Content-Type:</code> <code style="font-family:var(--mono);font-size:11px;color:var(--text2)">application/json</code></div>
+        <div><code style="font-family:var(--mono);font-size:11px;color:var(--amber-mid)">Country:</code> <code style="font-family:var(--mono);font-size:11px;color:var(--text2)">PE</code></div>
+        <div><code style="font-family:var(--mono);font-size:11px;color:var(--amber-mid)">requestTraceId:</code> <code style="font-family:var(--mono);font-size:11px;color:var(--text2)">AB-{entidad}-{uuid}</code></div>
+        <div><code style="font-family:var(--mono);font-size:11px;color:var(--amber-mid)">timezone:</code> <code style="font-family:var(--mono);font-size:11px;color:var(--text2)">America/Lima</code></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SECCIÓN 5: ESTADOS ══ -->
+  <section class="section" id="sec-states">
+    <div class="section-title">// 05 · estados del pedido en bees</div>
+
+    <div class="states-flow">
+      <div class="state-box">
+        <div class="state-name pending">PENDING</div>
+        <div class="state-who">Minorista confirmó en app</div>
+      </div>
+      <div class="state-arrow">→ GET polling →</div>
+      <div class="state-box">
+        <div class="state-name placed">PLACED</div>
+        <div class="state-who">SAP creó la Sales Order</div>
+      </div>
+      <div class="state-arrow">→</div>
+      <div class="state-box">
+        <div class="state-name delivery">IN_DELIVERY</div>
+        <div class="state-who">Vehículo salió a ruta</div>
+      </div>
+      <div class="state-arrow">→</div>
+      <div class="state-box">
+        <div class="state-name delivered">DELIVERED</div>
+        <div class="state-who">Liquidador confirmó entrega</div>
+      </div>
+      <div class="state-arrow" style="color:#E24B4A">/ CANCELLED</div>
+      <div class="state-box">
+        <div class="state-name cancelled">CANCELLED</div>
+        <div class="state-who">Sin stock o rechazado</div>
+      </div>
+    </div>
+
+    <div class="steps-grid">
+      <div class="step-card gray">
+        <div class="step-actor gray">Estado: PENDING</div>
+        <div class="step-title">Pedido esperando procesarse</div>
+        <div class="step-body">El minorista confirmó en la app. BEES guarda el pedido. Tu adapter aún no lo ha recogido. Este estado dura máximo 5 minutos hasta el próximo ciclo de polling.</div>
+        <div class="step-bees">
+          <strong>TU ACCIÓN</strong>
+          GET /orders?orderStatus=PENDING → procesar → crear en SAP
+        </div>
+      </div>
+      <div class="step-card teal">
+        <div class="step-actor teal">Estado: PLACED</div>
+        <div class="step-title">SAP recibió y confirmó</div>
+        <div class="step-body">Tu adapter creó la Sales Order en SAP y le informó a BEES. El minorista ve en la app que su pedido fue aceptado. SAP ya tiene la orden en proceso.</div>
+        <div class="step-bees">
+          <strong>TU ACCIÓN</strong>
+          PATCH con status: PLACED + vendor.orderNumber (número SO de SAP)
+        </div>
+      </div>
+      <div class="step-card amber">
+        <div class="step-actor amber">Estado: IN_DELIVERY</div>
+        <div class="step-title">Pedido en camino</div>
+        <div class="step-body">El vehículo salió del almacén con el pedido. El minorista puede ver en la app que su pedido ya viene en camino. Opcional pero mejora la experiencia del cliente.</div>
+        <div class="step-bees">
+          <strong>TU ACCIÓN</strong>
+          PATCH con status: IN_DELIVERY cuando el vehículo sale de almacén
+        </div>
+      </div>
+      <div class="step-card teal">
+        <div class="step-actor teal">Estado: DELIVERED</div>
+        <div class="step-title">Pedido entregado — ciclo cerrado</div>
+        <div class="step-body">El liquidador entregó y cobró. Tu adapter actualiza BEES con la fecha real de entrega. Luego envía la factura. El minorista puede descargarla desde la app. Ciclo completo.</div>
+        <div class="step-bees">
+          <strong>TU ACCIÓN</strong>
+          PATCH DELIVERED + deliveredDate real → POST /invoices con factura SAP/SUNAT
+        </div>
+      </div>
+      <div class="step-card" style="border-top-color:#E24B4A;grid-column:span 2">
+        <div class="step-actor" style="background:rgba(226,75,74,0.15);color:#F09595">Estado: CANCELLED / MODIFIED</div>
+        <div class="step-title">Pedido cancelado o modificado</div>
+        <div class="step-body">Si en la asignación de lotes no hay stock disponible, o el pedido tiene algún problema, se puede cancelar o modificar en BEES. El minorista recibe una notificación. Este caso requiere definir la política de negocio con el equipo de operaciones de Álvarez Bohl: ¿se cancela automáticamente o alguien lo revisa manualmente primero?</div>
+        <div class="step-bees">
+          <strong>TU ACCIÓN</strong>
+          PATCH con status: CANCELLED + reason, o MODIFIED con las cantidades ajustadas y los totales recalculados manualmente
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <span>BEES Integration · Álvarez Bohl Perú · Ambiente: UAT</span>
+  <span>Partner: P&G · País: PE · Adapter: Node.js</span>
+</div>
+
+<script>
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+
+</body>
+</html>
